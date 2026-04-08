@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光泉牧場 × 員工專屬訂購系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#0057A8;--blue-l:#E8F1FB;--blue-d:#003D80;
+  --green:#1A8C5A;--green-l:#E6F5ED;
+  --orange:#E8720C;--orange-l:#FEF0E6;
+  --red:#D63B2F;--red-l:#FDECEA;
+  --amber:#B86E00;--amber-l:#FFF8E6;
+  --gray:#F5F6F8;--gray-m:#E0E3E8;--gray-d:#9AA0AC;
+  --txt:#1A1D23;--txt2:#5A606E;--txt3:#9AA0AC;
+  --white:#fff;
+  --r8:8px;--r12:12px;--r16:16px;--r24:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:#F0F2F5;color:var(--txt);min-height:100vh}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+input,select,button,textarea{font-family:inherit}
+
+/* NAV */
+.nav{background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,87,168,.3)}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-mark{width:32px;height:32px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.nav-title{font-size:15px;font-weight:700}
+.nav-sub{font-size:11px;opacity:.75}
+.nav-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer}
+.nav-btn:hover{background:rgba(255,255,255,.28)}
+.scroll{flex:1;overflow-y:auto;padding-bottom:90px}
+
+/* NOTICES / RIBBONS */
+.ribbon{background:linear-gradient(135deg,#003D80,#0057A8);color:#fff;padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:8px}
+.ribbon strong{font-weight:600}
+.notice{margin:10px 12px 0;border-radius:var(--r12);padding:10px 14px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.n-pay{background:#fff8e6;border:1px solid #FAC775;color:#7A4B00}
+.n-moq{background:var(--blue-l);border:1px solid #C2D8F5;color:var(--blue);align-items:center}
+.n-moq.met{background:var(--green-l);border-color:#9FE1CB;color:var(--green)}
+.moq-pw{height:6px;background:#C2D8F5;border-radius:3px;flex:1;overflow:hidden;margin-left:4px}
+.moq-pf{height:100%;background:var(--blue);border-radius:3px;transition:width .4s}
+.n-moq.met .moq-pf{background:var(--green)}
+
+/* PROMO */
+.promo{margin:10px 12px 0;background:linear-gradient(135deg,#E8720C,#F5920A);border-radius:var(--r16);padding:14px 16px;color:#fff;position:relative;overflow:hidden}
+.promo::after{content:'🎯';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:42px;opacity:.22}
+.promo-tag{display:inline-block;background:rgba(255,255,255,.25);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:5px}
+.promo-title{font-size:17px;font-weight:700;margin-bottom:2px}
+.promo-sub{font-size:12px;opacity:.85}
+
+/* SECTION */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.sec-title{font-size:14px;font-weight:700}
+.sec-cnt{background:var(--blue-l);color:var(--blue);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600}
+
+/* PRODUCT CARDS */
+.prod-grid{padding:0 12px;display:flex;flex-direction:column;gap:10px}
+.prod-card{background:#fff;border-radius:var(--r16);border:1.5px solid var(--gray-m);padding:14px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:border-color .2s}
+.prod-card.sel{border-color:var(--blue);box-shadow:0 2px 12px rgba(0,87,168,.12)}
+.prod-card.is-hot{border-color:var(--orange)}
+.prod-img-wrap{width:80px;height:80px;flex-shrink:0;border-radius:var(--r12);background:var(--gray);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.prod-img{width:100%;height:100%;object-fit:contain;padding:4px}
+.tag-badge{position:absolute;top:4px;left:4px;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;letter-spacing:.5px}
+.tag-hot{background:var(--red)}.tag-new{background:var(--green)}.tag-sale{background:var(--orange)}
+.prod-body{flex:1;min-width:0}
+.prod-name{font-size:15px;font-weight:700;margin-bottom:2px}
+.prod-spec{font-size:12px;color:var(--txt2);margin-bottom:5px;line-height:1.5}
+.prod-why{font-size:11px;color:var(--orange);font-weight:700;background:var(--orange-l);display:inline-block;padding:1px 8px;border-radius:4px;margin-bottom:7px}
+.price-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.price-now{font-size:20px;font-weight:700;color:var(--blue)}
+.price-unit{font-size:12px;color:var(--txt3)}
+.price-orig{font-size:13px;color:var(--txt3);text-decoration:line-through}
+.price-save{font-size:11px;background:var(--red-l);color:var(--red);border-radius:4px;padding:1px 6px;font-weight:700}
+.qty-ctrl{display:flex;align-items:center;gap:10px;margin-top:10px}
+.qty-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--gray-m);background:var(--gray);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt2);transition:all .15s}
+.qty-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.qty-num{font-size:18px;font-weight:700;min-width:24px;text-align:center}
+.qty-sub{font-size:12px;color:var(--blue);margin-left:4px}
+
+/* CART BAR */
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--gray-m);padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 -4px 16px rgba(0,0,0,.08);z-index:99}
+.cart-info{flex:1}
+.cart-lbl{font-size:12px;color:var(--txt3)}
+.cart-amt{font-size:22px;font-weight:700;color:var(--blue)}
+.cart-hint{font-size:12px;color:var(--orange);font-weight:600;margin-top:1px}
+
+/* BUTTONS */
+.btn-p{background:var(--blue);color:#fff;border:none;padding:13px 24px;border-radius:var(--r24);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s;text-align:center;display:inline-block}
+.btn-p:hover{background:var(--blue-d)}.btn-p:active{transform:scale(.97)}
+.btn-p:disabled{background:var(--gray-m);color:var(--gray-d);cursor:not-allowed}
+.btn-s{background:var(--gray);color:var(--txt);border:1px solid var(--gray-m);padding:12px 20px;border-radius:var(--r24);font-size:14px;font-weight:500;cursor:pointer;display:inline-block}
+.btn-s:hover{background:var(--gray-m)}
+.btn-full{width:100%;display:block;box-sizing:border-box}
+.btn-link{background:none;border:none;color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+
+/* ════ LOGIN SCREEN ════ */
+.login-hero{background:linear-gradient(160deg,#003D80,#0057A8 50%,#1A6EC7);padding:32px 20px 24px;color:#fff;text-align:center}
+.login-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 16px;font-size:13px;margin-bottom:12px}
+.login-h1{font-size:24px;font-weight:700;line-height:1.3;margin-bottom:6px}
+.login-sub{font-size:13px;opacity:.8;line-height:1.6}
+.login-body{background:var(--gray);flex:1;padding:10px 14px 24px}
+.login-card{background:#fff;border-radius:var(--r16);border:1px solid var(--gray-m);padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card-title{font-size:16px;font-weight:700;margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--txt2);margin-bottom:18px;line-height:1.5}
+
+/* FORM */
+.f-g{margin-bottom:14px}
+.f-lbl{font-size:13px;font-weight:500;color:var(--txt2);margin-bottom:5px;display:block}
+.f-in{width:100%;padding:12px 14px;border:1.5px solid var(--gray-m);border-radius:var(--r12);font-size:15px;color:var(--txt);background:#fff;outline:none;transition:border-color .15s}
+.f-in:focus{border-color:var(--blue)}
+.otp-row{display:flex;gap:10px}.otp-row .f-in{flex:1}
+.btn-otp{flex-shrink:0;background:var(--blue-l);color:var(--blue);border:1.5px solid var(--blue);padding:12px 14px;border-radius:var(--r12);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-otp:hover{background:var(--blue);color:#fff}
+.btn-otp:disabled{opacity:.5;cursor:not-allowed}
+.otp-hint-box{font-size:12px;margin-top:5px;padding:6px 10px;border-radius:6px}
+.hint-ok{background:var(--green-l);color:var(--green)}
+.hint-info{background:var(--blue-l);color:var(--blue)}
+.hint-err{background:var(--red-l);color:var(--red)}
+.note-box{border-radius:var(--r8);padding:10px 12px;font-size:13px;margin-bottom:12px;display:flex;align-items:flex-start;gap:6px;line-height:1.5}
+.note-blue{background:var(--blue-l);border:1px solid #C2D8F5;color:var(--blue)}
+.note-amber{background:var(--amber-l);border:1px solid #FAC775;color:var(--amber)}
+.note-green{background:var(--green-l);border:1px solid #9FE1CB;color:var(--green)}
+.note-red{background:var(--red-l);border:1px solid #F7C1C1;color:var(--red)}
+.errmsg{color:var(--red);font-size:13px;text-align:center;margin-top:8px;min-height:18px}
+.divider{height:1px;background:var(--gray-m);margin:14px 0}
+.divider-text{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--txt3);font-size:12px}
+.divider-text::before,.divider-text::after{content:'';flex:1;height:1px;background:var(--gray-m)}
+
+/* STEP BAR */
+.step-bar{display:flex;background:#fff;border-bottom:1px solid var(--gray-m);padding:10px 0}
+.step-item{flex:1;text-align:center;position:relative}
+.step-item::after{content:'';position:absolute;top:9px;left:55%;right:-5%;height:2px;background:var(--gray-m)}
+.step-item:last-child::after{display:none}
+.step-item.done::after{background:var(--blue)}
+.step-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--gray-m);background:#fff;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;position:relative;z-index:1;color:var(--txt3)}
+.step-item.done .step-dot{background:var(--blue);border-color:var(--blue);color:#fff}
+.step-item.active .step-dot{border-color:var(--blue);color:var(--blue)}
+.step-label{font-size:11px;color:var(--txt3)}
+.step-item.done .step-label,.step-item.active .step-label{color:var(--blue)}
+
+/* CONFIRM / INFO CARDS */
+.pg-sec{padding:10px 12px}
+.info-card{background:#fff;border-radius:var(--r16);border:1px solid var(--gray-m);padding:16px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.ic-title{font-size:11px;font-weight:700;color:var(--txt3);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase}
+.i-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:14px}
+.i-row+.i-row{border-top:1px solid var(--gray)}
+.i-lbl{color:var(--txt2)}.i-val{color:var(--txt);font-weight:500}
+.i-val.hi{color:var(--blue);font-size:16px;font-weight:700}
+.o-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray)}
+.o-item:last-child{border-bottom:none}
+.o-img{width:40px;height:40px;border-radius:8px;background:var(--gray);object-fit:contain;flex-shrink:0}
+.o-name{flex:1;font-size:14px;font-weight:500}
+.o-qty{font-size:13px;color:var(--txt2)}
+.o-price{font-size:14px;font-weight:700;color:var(--blue)}
+.total-line{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:2px solid var(--blue);margin-top:4px}
+.total-label{font-size:15px;font-weight:700}
+.total-val{font-size:22px;font-weight:700;color:var(--blue)}
+.delivery-card{background:linear-gradient(135deg,var(--blue-l),#D8EAF9);border:1px solid #C2D8F5;border-radius:var(--r16);padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.d-icon{font-size:30px}.d-lbl{font-size:12px;color:var(--blue);font-weight:600}
+.d-val{font-size:18px;font-weight:700;color:var(--blue)}
+.d-dl{font-size:12px;color:var(--txt2);margin-top:2px}
+
+/* PAYMENT WARN */
+.pay-warn-card{background:linear-gradient(135deg,#FFF3CD,#FFEAA0);border:2px solid #F5C518;border-radius:var(--r16);padding:16px;margin-bottom:10px}
+.pay-warn-title{font-size:15px;font-weight:700;color:#7A4B00;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.pay-warn-amount{font-size:28px;font-weight:700;color:var(--red);text-align:center;padding:8px 0}
+.pay-warn-body{font-size:13px;color:#7A4B00;line-height:1.8}
+.pay-warn-deadline{background:var(--red-l);border:1px solid #F7C1C1;border-radius:var(--r8);padding:8px 12px;font-size:13px;color:var(--red);font-weight:600;margin-top:8px;text-align:center}
+.warn-box{background:var(--red-l);border:1px solid #F7C1C1;border-radius:var(--r8);padding:10px 12px;font-size:13px;color:var(--red);margin-bottom:10px;display:none}
+.moq-warn{background:var(--amber-l);border:1.5px solid #FAC775;border-radius:var(--r16);padding:14px;margin-bottom:10px;display:none}
+.moq-warn-title{font-size:13px;font-weight:700;color:var(--amber);margin-bottom:4px}
+.moq-warn-body{font-size:13px;color:var(--amber);line-height:1.6}
+
+/* SUCCESS */
+.success-wrap{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px;background:var(--gray)}
+.suc-icon{width:80px;height:80px;background:var(--green-l);border:3px solid var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:16px;animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.5);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.suc-title{font-size:22px;font-weight:700;margin-bottom:6px;text-align:center}
+.suc-sub{font-size:14px;color:var(--txt2);margin-bottom:20px;text-align:center;line-height:1.6}
+.suc-card,.suc-actions{width:100%;max-width:440px}
+.suc-actions{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.order-chip{display:inline-block;background:var(--gray);border:1px solid var(--gray-m);border-radius:6px;padding:2px 10px;font-family:monospace;font-size:13px;letter-spacing:1px;color:var(--txt2)}
+
+/* ════ ADMIN COMMON ════ */
+.admin-nav{background:var(--txt);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:52px;position:sticky;top:0;z-index:100}
+.admin-nav-title{font-size:15px;font-weight:700}
+.role-chip{border-radius:20px;padding:3px 12px;font-size:12px;font-weight:600}
+.role-kc{background:#1D9E75;color:#fff}
+.role-gm{background:#E8720C;color:#fff}
+.tab-bar{display:flex;background:#fff;border-bottom:1px solid var(--gray-m);padding:0 10px;overflow-x:auto;gap:0}
+.tab{flex-shrink:0;padding:12px 10px;font-size:13px;font-weight:500;color:var(--txt3);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:color .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.metric{background:#fff;border:1px solid var(--gray-m);border-radius:var(--r12);padding:14px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.metric-val{font-size:24px;font-weight:700}
+.metric-lbl{font-size:12px;color:var(--txt3);margin-top:3px}
+
+.admin-card{background:#fff;border:1px solid var(--gray-m);border-radius:var(--r12);padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.chip-pending{background:#FAEEDA;color:#854F0B}
+.chip-done{background:var(--green-l);color:var(--green)}
+.chip-unpaid{background:var(--red-l);color:var(--red)}
+.chip-paid{background:var(--green-l);color:var(--green)}
+.mini-btn{font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--gray-m);background:var(--gray);cursor:pointer;font-family:inherit;color:var(--txt2);white-space:nowrap}
+.mini-btn:hover{background:var(--gray-m)}
+.mini-btn.on{background:var(--green-l);color:var(--green);border-color:#9FE1CB}
+.mini-btn.del{background:var(--red-l);color:var(--red);border-color:#F7C1C1}
+.mini-btn.del:hover{background:var(--red);color:#fff}
+.export-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r8);border:1px solid var(--gray-m);background:#fff;font-size:13px;cursor:pointer;font-family:inherit}
+.export-btn:hover{background:var(--gray)}
+.adm-login-body{flex:1;padding:40px 20px}
+.adm-login-card{background:#fff;border-radius:var(--r16);border:1px solid var(--gray-m);padding:24px;max-width:360px;margin:0 auto;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+/* EMPLOYEE LIST (GM) */
+.emp-card{background:#fff;border:1px solid var(--gray-m);border-radius:var(--r12);padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.emp-avatar{width:44px;height:44px;border-radius:50%;background:var(--blue-l);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0}
+.emp-info{flex:1;min-width:0}
+.emp-name{font-size:15px;font-weight:700;margin-bottom:2px}
+.emp-meta{font-size:12px;color:var(--txt2)}
+.emp-dept{display:inline-block;background:var(--blue-l);color:var(--blue);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500;margin-top:4px}
+.emp-actions{display:flex;gap:6px;flex-shrink:0}
+
+/* ORDER CARDS (GM) */
+.gm-order-card{background:#fff;border:1px solid var(--gray-m);border-radius:var(--r12);padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.gm-order-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px}
+.gm-chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.gm-order-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--gray)}
+.gm-note-input{width:100%;padding:8px 10px;border:1.5px solid var(--gray-m);border-radius:var(--r8);font-size:13px;resize:none;outline:none;color:var(--txt);margin-top:8px}
+.gm-note-input:focus{border-color:var(--blue)}
+
+/* PAYMENT */
+.pay-summary-card{background:linear-gradient(135deg,#003D80,#0057A8);color:#fff;border-radius:var(--r16);padding:16px;margin-bottom:10px}
+.pay-summary-amount{font-size:32px;font-weight:700;margin-bottom:2px}
+.pay-summary-sub{font-size:12px;opacity:.75}
+.pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray)}
+.pay-row:last-child{border-bottom:none}
+
+/* DEPT SETTINGS */
+.dept-tag{display:inline-flex;align-items:center;gap:4px;background:var(--blue-l);color:var(--blue);border:1px solid #C2D8F5;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:500;margin:4px}
+.dept-tag button{background:none;border:none;cursor:pointer;color:var(--blue);font-size:14px;line-height:1;padding:0 0 0 4px}
+.dept-tag button:hover{color:var(--red)}
+.dept-add-row{display:flex;gap:8px;margin-top:10px}
+.dept-add-row .f-in{flex:1}
+
+/* KC PRODUCT EDITOR */
+.kc-prod-row{background:#fff;border:1px solid var(--gray-m);border-radius:var(--r12);padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.kc-prod-top{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.price-edit-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.price-edit-row label{font-size:12px;color:var(--txt2);min-width:52px;flex-shrink:0}
+.price-in{width:86px;padding:7px 10px;border:1.5px solid var(--gray-m);border-radius:var(--r8);font-size:14px;font-weight:600;color:var(--blue);outline:none}
+.price-in:focus{border-color:var(--blue)}
+.save-btn{background:var(--blue-l);color:var(--blue);border:1.5px solid var(--blue);padding:7px 16px;border-radius:var(--r8);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.save-btn:hover{background:var(--blue);color:#fff}
+.flash{font-size:12px;color:var(--green);margin-left:6px;display:none}
+.tag-sel{padding:7px 10px;border:1.5px solid var(--gray-m);border-radius:var(--r8);font-size:13px;outline:none}
+.tag-sel:focus{border-color:var(--blue)}
+.why-area{width:100%;padding:8px 10px;border:1.5px solid var(--gray-m);border-radius:var(--r8);font-size:13px;resize:none;outline:none;margin-top:6px}
+.why-area:focus{border-color:var(--blue)}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--gray-m)}
+.toggle-lbl{font-size:13px;color:var(--txt2)}
+.toggle-sw{position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0}
+.toggle-sw input{opacity:0;width:0;height:0}
+.t-track{position:absolute;inset:0;background:var(--gray-m);border-radius:12px;transition:.3s}
+.toggle-sw input:checked~.t-track{background:var(--blue)}
+.t-thumb{position:absolute;left:3px;top:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s}
+.toggle-sw input:checked~.t-track~.t-thumb{left:23px}
+
+/* STATS */
+.stats-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.stats-name{font-size:13px;width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats-bar-bg{flex:1;height:8px;background:var(--gray-m);border-radius:4px;overflow:hidden}
+.stats-bar-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .6s}
+.stats-qty{font-size:13px;font-weight:700;min-width:36px;text-align:right;color:var(--blue)}
+
+/* QUICK ORDER */
+.q-prod-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--gray)}
+.q-prod-row:last-child{border-bottom:none}
+
+/* SEARCH BAR */
+.search-bar{display:flex;gap:8px;margin-bottom:12px}
+.search-in{flex:1;padding:10px 14px;border:1.5px solid var(--gray-m);border-radius:var(--r12);font-size:14px;outline:none}
+.search-in:focus{border-color:var(--blue)}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+  SCREEN: LOGIN (預設：手機+密碼)
+══════════════════════════════════════ -->
+<div class="screen active" id="s-login">
+  <div class="login-hero">
+    <div class="login-badge">🐄 光泉牧場 × 企業訂購</div>
+    <h1 class="login-h1">員工專屬<br>鮮乳飲品訂購平台</h1>
+    <p class="login-sub">現貨促銷・固定配送・現金取貨</p>
+  </div>
+  <div class="login-body">
+    <div class="login-card">
+      <div class="card-title">員工登入</div>
+      <div class="card-sub">輸入手機號碼與密碼登入</div>
+      <div class="f-g">
+        <label class="f-lbl">手機號碼</label>
+        <input class="f-in" id="rl-phone" placeholder="09XX-XXX-XXX" type="tel">
+      </div>
+      <div class="f-g">
+        <label class="f-lbl">密碼</label>
+        <input class="f-in" id="rl-pass" type="password" placeholder="輸入密碼"
+          onkeydown="if(event.key==='Enter')doReturnLogin()">
+      </div>
+      <button class="btn-p btn-full" onclick="doReturnLogin()">登入</button>
+      <div class="errmsg" id="rl-err"></div>
+
+      <div class="divider-text">或</div>
+
+      <button class="btn-s btn-full" onclick="goTo('s-register')" style="text-align:center">
+        📝 新員工註冊
+      </button>
+    </div>
+
+    <!-- DEMO 帳號提示 -->
+    <div class="note-box note-blue" style="margin-top:12px">
+      💡 <span><strong>DEMO 測試帳號：</strong>手機 <code>0912345678</code> ／ 密碼 <code>1234</code></span>
+    </div>
+
+    <div style="text-align:center;margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="nav-btn" style="color:var(--txt2);border-color:var(--gray-m);background:transparent;font-size:12px" onclick="goTo('s-gm-login')">🏢 團購主後台</button>
+      <button class="nav-btn" style="color:var(--txt2);border-color:var(--gray-m);background:transparent;font-size:12px" onclick="goTo('s-kc-login')">🐄 光泉公司後台</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: REGISTER (新員工)
+══════════════════════════════════════ -->
+<div class="screen" id="s-register">
+  <div class="nav">
+    <button class="nav-btn" onclick="goTo('s-login')">← 返回登入</button>
+    <div><div class="nav-title">新員工註冊</div></div>
+    <div style="width:80px"></div>
+  </div>
+  <div class="scroll" style="padding-bottom:24px">
+    <div style="padding:12px">
+      <div class="login-card">
+        <div class="card-title">建立您的帳號</div>
+        <div class="card-sub">首次使用請完成以下步驟，之後只需手機+密碼即可登入</div>
+
+        <!-- Step 1: 基本資料 -->
+        <div id="reg-step1">
+          <div class="note-box note-blue">👤 步驟 1／3：填寫基本資料</div>
+          <div class="f-g"><label class="f-lbl">姓名</label>
+            <input class="f-in" id="reg-name" placeholder="請輸入真實姓名"></div>
+          <div class="f-g"><label class="f-lbl">部門</label>
+            <select class="f-in" id="reg-dept"><option value="">請選擇部門</option></select>
+          </div>
+          <div class="f-g"><label class="f-lbl">分機號碼（選填）</label>
+            <input class="f-in" id="reg-ext" placeholder="例：1234" type="tel"></div>
+          <button class="btn-p btn-full" onclick="regStep1Next()">下一步 →</button>
+          <div class="errmsg" id="reg-err1"></div>
+        </div>
+
+        <!-- Step 2: 手機驗證 -->
+        <div id="reg-step2" style="display:none">
+          <div class="note-box note-blue">📱 步驟 2／3：手機驗證</div>
+          <div class="f-g"><label class="f-lbl">手機號碼</label>
+            <div class="otp-row">
+              <input class="f-in" id="reg-phone" placeholder="09XX-XXX-XXX" maxlength="12" type="tel">
+              <button class="btn-otp" id="reg-otp-btn" onclick="regSendOTP()">發送驗證碼</button>
+            </div>
+            <div id="reg-otp-hint" style="display:none" class="otp-hint-box hint-info"></div>
+          </div>
+          <div id="reg-otp-sec" style="display:none">
+            <div class="f-g"><label class="f-lbl">驗證碼（4位）</label>
+              <input class="f-in" id="reg-otp" placeholder="輸入驗證碼" maxlength="4">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn-s" onclick="regBack(1)" style="flex:1">← 上一步</button>
+            <button class="btn-p" onclick="regStep2Next()" style="flex:2">下一步 →</button>
+          </div>
+          <div class="errmsg" id="reg-err2"></div>
+        </div>
+
+        <!-- Step 3: 設定密碼 -->
+        <div id="reg-step3" style="display:none">
+          <div class="note-box note-green">🔐 步驟 3／3：設定登入密碼</div>
+          <div class="f-g"><label class="f-lbl">設定密碼（4~12位）</label>
+            <input class="f-in" id="reg-p1" type="password" placeholder="設定密碼"></div>
+          <div class="f-g"><label class="f-lbl">確認密碼</label>
+            <input class="f-in" id="reg-p2" type="password" placeholder="再次輸入"></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-s" onclick="regBack(2)" style="flex:1">← 上一步</button>
+            <button class="btn-p" onclick="regFinish()" style="flex:2">完成註冊 ✓</button>
+          </div>
+          <div class="errmsg" id="reg-err3"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: PRODUCTS
+══════════════════════════════════════ -->
+<div class="screen" id="s-products">
+  <div class="nav">
+    <div class="nav-brand">
+      <div class="nav-mark">🐄</div>
+      <div><div class="nav-title">光泉員工訂購</div><div class="nav-sub" id="user-greet"></div></div>
+    </div>
+    <button class="nav-btn" onclick="goCart()">購物車 <span id="cart-badge">0</span></button>
+  </div>
+  <div class="scroll">
+    <div class="ribbon">🚚 <span><strong>固定配送：</strong>每週二、五 ｜ 截單：前一日中午12:00</span></div>
+    <div class="notice n-pay">💰 <span><strong>現金取貨制：</strong>配送前一日請親自將現金交給團購主，否則可能無法驗收您的貨品。</span></div>
+    <div class="notice n-moq" id="moq-notice">
+      🛒 <span id="moq-text" style="flex:1">本次訂單 NT$0，還差 NT$500 達起送門檻</span>
+      <div class="moq-pw"><div class="moq-pf" id="moq-pf" style="width:0%"></div></div>
+    </div>
+    <div class="promo">
+      <div class="promo-tag">📣 本週特促</div>
+      <div class="promo-title" id="promo-title">當季優惠商品限時搶購</div>
+      <div class="promo-sub">本週精選光泉乳品，企業專屬優惠價</div>
+    </div>
+    <div class="sec-hd">
+      <span class="sec-title">🏷️ 本週促銷商品</span>
+      <span class="sec-cnt" id="prod-cnt">0 件</span>
+    </div>
+    <div class="prod-grid" id="product-list"></div>
+  </div>
+  <div class="cart-bar">
+    <div class="cart-info">
+      <div class="cart-lbl">已選 <strong id="cart-item-cnt">0</strong> 項</div>
+      <div class="cart-amt">NT$ <span id="cart-total">0</span></div>
+      <div class="cart-hint" id="cart-hint"></div>
+    </div>
+    <button class="btn-p" onclick="goCart()">前往結帳 →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: CONFIRM
+══════════════════════════════════════ -->
+<div class="screen" id="s-cart">
+  <div class="nav">
+    <button class="nav-btn" onclick="goTo('s-products')">← 返回</button>
+    <div><div class="nav-title">確認訂單</div></div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="scroll">
+    <div class="step-bar">
+      <div class="step-item done"><div class="step-dot">✓</div><div class="step-label">登入</div></div>
+      <div class="step-item done"><div class="step-dot">✓</div><div class="step-label">選商品</div></div>
+      <div class="step-item active"><div class="step-dot">3</div><div class="step-label">確認</div></div>
+      <div class="step-item"><div class="step-dot">4</div><div class="step-label">完成</div></div>
+    </div>
+    <div class="pg-sec">
+      <div class="info-card">
+        <div class="ic-title">訂購人資訊</div>
+        <div class="i-row"><span class="i-lbl">姓名</span><span class="i-val" id="c-name"></span></div>
+        <div class="i-row"><span class="i-lbl">部門</span><span class="i-val" id="c-dept"></span></div>
+        <div class="i-row"><span class="i-lbl">分機</span><span class="i-val" id="c-ext"></span></div>
+      </div>
+      <div class="delivery-card">
+        <div class="d-icon">🚚</div>
+        <div>
+          <div class="d-lbl">預計配送日</div>
+          <div class="d-val" id="c-delivery"></div>
+          <div class="d-dl">截單：<span id="c-deadline"></span> 中午12:00</div>
+        </div>
+      </div>
+      <div class="pay-warn-card">
+        <div class="pay-warn-title">💰 請注意！繳款提醒</div>
+        <div style="font-size:13px;color:#7A4B00;margin-bottom:4px">您需要在配送前一日繳交以下金額給團購主：</div>
+        <div class="pay-warn-amount">NT$ <span id="c-pay-amount">0</span></div>
+        <div class="pay-warn-body">📅 繳款截止：<strong id="c-pay-deadline"></strong> 中午12:00 前<br>📍 交款對象：公司團購主</div>
+        <div class="pay-warn-deadline">⚠️ 未提前付款，團購主點收時可能<strong>不予驗收</strong>，請務必準時！</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-title">訂購商品明細</div>
+        <div id="cart-detail"></div>
+        <div class="total-line">
+          <div class="total-label">訂單合計</div>
+          <div class="total-val">NT$ <span id="c-total"></span></div>
+        </div>
+      </div>
+      <div class="warn-box" id="warn-empty">⚠️ 購物車是空的，請先返回選擇商品</div>
+      <div class="moq-warn" id="moq-warn">
+        <div class="moq-warn-title">⚠️ 尚未達到起送門檻</div>
+        <div class="moq-warn-body">最低起送 <strong>NT$<span id="moq-val"></span></strong>，目前 NT$<span id="moq-cur"></span>，還差 NT$<span id="moq-diff"></span>。</div>
+      </div>
+      <button class="btn-p btn-full" onclick="submitOrder()">✅ 確認送出訂單</button>
+      <div style="height:10px"></div>
+      <button class="btn-s btn-full" onclick="goTo('s-products')">繼續選購</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: SUCCESS
+══════════════════════════════════════ -->
+<div class="screen" id="s-success">
+  <div class="nav"><div><div class="nav-title">訂單成立</div></div></div>
+  <div class="success-wrap">
+    <div class="suc-icon">✓</div>
+    <div class="suc-title">訂單送出成功！</div>
+    <div class="suc-sub">請記得在配送前一日繳款給團購主</div>
+    <div class="suc-card">
+      <div class="info-card">
+        <div class="ic-title">訂單資訊</div>
+        <div class="i-row"><span class="i-lbl">訂單編號</span><span class="order-chip" id="suc-num"></span></div>
+        <div class="i-row"><span class="i-lbl">訂購人</span><span class="i-val" id="suc-name"></span></div>
+        <div class="i-row"><span class="i-lbl">訂單金額</span><span class="i-val hi">NT$ <span id="suc-total"></span></span></div>
+        <div class="i-row"><span class="i-lbl">預計配送日</span><span class="i-val hi" id="suc-delivery"></span></div>
+      </div>
+      <div class="pay-warn-card">
+        <div class="pay-warn-title">💰 繳款提醒</div>
+        <div class="pay-warn-amount">NT$ <span id="suc-pay-amount"></span></div>
+        <div class="pay-warn-body">📅 截止：<strong id="suc-pay-deadline"></strong> 中午12:00 前</div>
+        <div class="pay-warn-deadline">未繳款 → 團購主可能不驗收此訂單</div>
+      </div>
+    </div>
+    <div class="suc-actions">
+      <button class="btn-p btn-full" onclick="orderAgain()">繼續訂購</button>
+      <button class="btn-s btn-full" onclick="doLogout()">登出</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: GM LOGIN
+══════════════════════════════════════ -->
+<div class="screen" id="s-gm-login">
+  <div class="admin-nav">
+    <div class="admin-nav-title">🏢 團購主後台</div>
+    <button class="nav-btn" onclick="goTo('s-login')">← 返回</button>
+  </div>
+  <div class="adm-login-body">
+    <div class="adm-login-card">
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px">團購主 / 公司窗口</div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:20px">訂單管理、收款紀錄、員工管理</div>
+      <div class="f-g"><label class="f-lbl">帳號</label><input class="f-in" id="gm-user" placeholder="帳號"></div>
+      <div class="f-g"><label class="f-lbl">密碼</label><input class="f-in" id="gm-pass" type="password" placeholder="密碼"
+        onkeydown="if(event.key==='Enter')gmLogin()"></div>
+      <button class="btn-p btn-full" onclick="gmLogin()">登入</button>
+      <div class="errmsg" id="gm-err"></div>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--txt3)">測試帳號：gm ／ 密碼：1234</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: GM DASHBOARD
+══════════════════════════════════════ -->
+<div class="screen" id="s-gm">
+  <div class="admin-nav">
+    <div><div class="admin-nav-title">團購主後台</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="role-chip role-gm">ABC科技</span>
+      <button class="nav-btn" onclick="goTo('s-login')">登出</button>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active" onclick="gmTab('tab-gm-orders',this)">📋 訂單</div>
+    <div class="tab" onclick="gmTab('tab-gm-payment',this)">💰 收款</div>
+    <div class="tab" onclick="gmTab('tab-gm-emp',this)">👥 員工</div>
+    <div class="tab" onclick="gmTab('tab-gm-stats',this)">📊 統計</div>
+    <div class="tab" onclick="gmTab('tab-gm-quick',this)">➕ 代下單</div>
+    <div class="tab" onclick="gmTab('tab-gm-dept',this)">⚙️ 部門</div>
+  </div>
+
+  <!-- ORDERS -->
+  <div class="tab-pane active" id="tab-gm-orders">
+    <div style="padding:12px">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-val" id="gm-m-cnt">0</div><div class="metric-lbl">本週訂單</div></div>
+        <div class="metric"><div class="metric-val" id="gm-m-rev">NT$0</div><div class="metric-lbl">訂單總額</div></div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-val" style="color:var(--green)" id="gm-m-paid">NT$0</div><div class="metric-lbl">已收款</div></div>
+        <div class="metric" style="border-color:#F7C1C1"><div class="metric-val" style="color:var(--red)" id="gm-m-unpaid">NT$0</div><div class="metric-lbl">未收款</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700">訂單明細</div>
+        <button class="export-btn" onclick="exportOrdersCSV()">📥 下載明細</button>
+      </div>
+      <div id="gm-orders-list"></div>
+      <div id="gm-no-orders" style="text-align:center;color:var(--txt3);padding:32px 0;font-size:14px">尚無訂單</div>
+    </div>
+  </div>
+
+  <!-- PAYMENT -->
+  <div class="tab-pane" id="tab-gm-payment">
+    <div style="padding:12px">
+      <div class="pay-summary-card">
+        <div style="font-size:13px;opacity:.8;margin-bottom:4px">本週應收款總金額</div>
+        <div class="pay-summary-amount">NT$ <span id="gm-pay-total">0</span></div>
+        <div class="pay-summary-sub">已收 NT$<span id="gm-pay-collected">0</span> ／ 未收 NT$<span id="gm-pay-pending">0</span></div>
+      </div>
+      <div class="note-box note-amber">💡 標記收款後系統自動記錄時間，方便核帳。</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:10px">逐筆收款清單</div>
+      <div class="info-card" id="gm-payment-list"></div>
+      <button class="export-btn btn-full" style="justify-content:center;margin-top:6px" onclick="exportPayCSV()">📥 下載收款明細 CSV</button>
+    </div>
+  </div>
+
+  <!-- EMPLOYEES -->
+  <div class="tab-pane" id="tab-gm-emp">
+    <div style="padding:12px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">員工名單</div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:12px">顯示已完成註冊的員工，可核對身份與管理帳號</div>
+      <div class="note-box note-red">🔒 基於個資保護，手機號碼與密碼不顯示。</div>
+      <div class="search-bar">
+        <input class="search-in" id="emp-search" placeholder="搜尋姓名或部門..." oninput="renderEmpList()">
+      </div>
+      <div id="emp-list"></div>
+      <div id="emp-empty" style="text-align:center;color:var(--txt3);padding:24px;font-size:14px;display:none">尚無已註冊員工</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="tab-pane" id="tab-gm-stats">
+    <div style="padding:12px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">商品銷售統計</div>
+      <div id="gm-stats-content"></div>
+      <div style="height:12px"></div>
+      <div class="delivery-card">
+        <div class="d-icon">🚚</div>
+        <div><div class="d-lbl">下次配送日</div><div class="d-val" id="gm-next-delivery"></div><div class="d-dl">請於配送前確認出貨品項與數量</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK ORDER -->
+  <div class="tab-pane" id="tab-gm-quick">
+    <div style="padding:12px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">代員工下單</div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:14px">適用於員工無法自行操作時</div>
+      <div class="info-card">
+        <div class="f-g"><label class="f-lbl">員工姓名</label><input class="f-in" id="q-name" placeholder="姓名"></div>
+        <div class="f-g"><label class="f-lbl">電話（聯絡用）</label><input class="f-in" id="q-phone" placeholder="電話"></div>
+        <div class="f-g"><label class="f-lbl">部門</label>
+          <select class="f-in" id="q-dept"><option value="">選擇部門</option></select>
+        </div>
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px">選擇商品</div>
+      <div class="info-card" id="q-prod-list"></div>
+      <button class="btn-p btn-full" onclick="submitQuickOrder()">代為送出訂單</button>
+      <div id="q-msg" style="text-align:center;font-size:13px;margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- DEPT SETTINGS -->
+  <div class="tab-pane" id="tab-gm-dept">
+    <div style="padding:12px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">部門名單設定</div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:12px">員工登入時從此名單選擇部門，方便您核對身份</div>
+      <div class="info-card">
+        <div id="dept-tags"></div>
+        <div class="dept-add-row">
+          <input class="f-in" id="dept-input" placeholder="輸入新部門名稱" maxlength="20"
+            onkeydown="if(event.key==='Enter')addDept()">
+          <button class="btn-p" style="padding:12px 20px;border-radius:var(--r12)" onclick="addDept()">新增</button>
+        </div>
+      </div>
+      <div class="note-box note-blue" style="margin-top:10px">💡 修改後，員工下次登入時即可看到更新的部門選項。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: KC LOGIN
+══════════════════════════════════════ -->
+<div class="screen" id="s-kc-login">
+  <div class="admin-nav">
+    <div class="admin-nav-title">🐄 光泉公司後台</div>
+    <button class="nav-btn" onclick="goTo('s-login')">← 返回</button>
+  </div>
+  <div class="adm-login-body">
+    <div class="adm-login-card">
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px">光泉業務 / 總後台</div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:20px">管理商品、價格、促銷標籤</div>
+      <div class="f-g"><label class="f-lbl">帳號</label><input class="f-in" id="kc-user" placeholder="帳號"></div>
+      <div class="f-g"><label class="f-lbl">密碼</label><input class="f-in" id="kc-pass" type="password" placeholder="密碼"
+        onkeydown="if(event.key==='Enter')kcLogin()"></div>
+      <button class="btn-p btn-full" onclick="kcLogin()">登入光泉後台</button>
+      <div class="errmsg" id="kc-err"></div>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--txt3)">測試帳號：kc ／ 密碼：5678</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  SCREEN: KC DASHBOARD
+══════════════════════════════════════ -->
+<div class="screen" id="s-kc">
+  <div class="admin-nav">
+    <div><div class="admin-nav-title">光泉公司後台</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="role-chip role-kc">光泉牧場</span>
+      <button class="nav-btn" onclick="goTo('s-login')">登出</button>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active" onclick="kcTab('tab-kc-products',this)">🏷️ 商品與促銷</div>
+    <div class="tab" onclick="kcTab('tab-kc-overview',this)">📊 全局訂單</div>
+  </div>
+  <div class="tab-pane active" id="tab-kc-products">
+    <div style="padding:12px">
+      <div class="note-box note-blue">💡 此頁設定商品上架、企業優惠價、促銷標籤與說明。有標籤商品（熱銷/特惠/新品）自動優先顯示，儲存後即時生效。</div>
+      <div id="kc-prod-list"></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="tab-kc-overview">
+    <div style="padding:12px">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-val" id="kc-m-cnt">0</div><div class="metric-lbl">總訂單數</div></div>
+        <div class="metric"><div class="metric-val" id="kc-m-rev">NT$0</div><div class="metric-lbl">總金額</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700">全部訂單</div>
+        <button class="export-btn" onclick="exportOrdersCSV()">📥 下載CSV</button>
+      </div>
+      <div id="kc-orders-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+  JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+const MOQ = 500;
+const IMG_BASE = 'https://www.kuangchuan.com/Content/Images/product/';
+const TAG_LABEL = {hot:'熱銷',sale:'特惠',new:'新品','':''};
+const TAG_CSS   = {hot:'tag-hot',sale:'tag-sale',new:'tag-new','':''};
+const TAG_ORDER = {hot:0,sale:1,new:2,'':3};
+
+const PROD_DEFAULT = [
+  {id:1,name:'光泉鮮乳（成分無調整）',  spec:'936ml/瓶，100%國產A級生乳，冷藏13天', price:62,orig:72, img:'Milk/01011.png',      tag:'hot', why:'本週主力去化品項，新鮮現貨充足', active:true},
+  {id:2,name:'光泉優酪乳（原味）',       spec:'800ml/瓶，歐洲5益菌，無添加果膠',     price:75,orig:89, img:'Yogurt/01063.png',    tag:'sale',why:'當季庫存特惠，益生菌首選',       active:true},
+  {id:3,name:'光泉無加糖濃豆漿',         spec:'375ml/瓶，全豆研磨，蛋白質5.1g/100mL',price:28,orig:35, img:'PlantMilk/03710.png', tag:'new', why:'新品上市特惠，植物蛋白高補給',   active:true},
+  {id:4,name:'光泉保久乳',               spec:'200ml×24入，常溫保存，適合備用',       price:260,orig:300,img:'Long-Life-Milk/01071.png',tag:'sale',why:'整箱優惠，適合家庭備用囤貨',  active:true},
+  {id:5,name:'光泉米漿',                 spec:'400ml/瓶，無花生醬，補充一日堅果量',   price:38,orig:45, img:'RiceMilk/01241.png',  tag:'hot', why:'夏季熱銷，現貨衝量優惠中',       active:true},
+  {id:6,name:'光泉咖啡專用牛乳',         spec:'936ml/瓶，100%優質乳源，義式咖啡專用', price:85,orig:98, img:'BusinessB2B/01667.png',tag:'',   why:'',                               active:true},
+];
+const DEPT_DEFAULT = ['業務部','技術部','行政部','財務部','人資部','管理部'];
+
+// ── State ─────────────────────────────────────────
+let products = JSON.parse(localStorage.getItem('kc_products') || JSON.stringify(PROD_DEFAULT));
+let orders   = JSON.parse(localStorage.getItem('kc_orders')   || '[]');
+let users    = JSON.parse(localStorage.getItem('kc_users')    || '[]');
+let depts    = JSON.parse(localStorage.getItem('kc_depts')    || JSON.stringify(DEPT_DEFAULT));
+let cart = {}, currentUser = null, regOtp = '', regTmp = {};
+let quickCart = {};
+
+function save(){
+  localStorage.setItem('kc_products', JSON.stringify(products));
+  localStorage.setItem('kc_orders',   JSON.stringify(orders));
+  localStorage.setItem('kc_users',    JSON.stringify(users));
+  localStorage.setItem('kc_depts',    JSON.stringify(depts));
+}
+
+// Seed a DEMO user if none exist
+(function seedDemo(){
+  if(!users.find(u=>u.phone==='0912345678')){
+    users.push({name:'王小明',dept:'業務部',ext:'1234',phone:'0912345678',password:'1234',joinTime:new Date().toLocaleDateString('zh-TW')});
+    save();
+  }
+})();
+
+// ── Utils ──────────────────────────────────────────
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function getNextDelivery(){
+  const d=new Date(),day=d.getDay(),dT=(2-day+7)%7||7,dF=(5-day+7)%7||7,nd=new Date(d);
+  nd.setDate(d.getDate()+Math.min(dT,dF)); return nd;
+}
+function fmtDate(d){ const W=['日','一','二','三','四','五','六']; return `${d.getMonth()+1}/${d.getDate()} (週${W[d.getDay()]})`; }
+function prevDay(d){ const p=new Date(d); p.setDate(d.getDate()-1); return p; }
+function cartTotal(){ return products.filter(p=>p.active&&cart[p.id]).reduce((s,p)=>s+p.price*(cart[p.id]||0),0); }
+function cartCnt(){ return Object.values(cart).reduce((s,v)=>s+v,0); }
+function sortedProds(){ return [...products].sort((a,b)=>TAG_ORDER[a.tag]-TAG_ORDER[b.tag]); }
+function imgTag(p,cls){ return `<img src="${IMG_BASE}${p.img}" class="${cls}" onerror="this.style.display='none'" alt="">`; }
+
+function populateDeptSelects(){
+  ['reg-dept','q-dept'].forEach(id=>{
+    const sel=document.getElementById(id); if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">請選擇部門</option>'+depts.map(d=>`<option value="${d}"${d===cur?' selected':''}>${d}</option>`).join('');
+  });
+}
+
+// ── Login ──────────────────────────────────────────
+function doReturnLogin(){
+  const ph=document.getElementById('rl-phone').value.trim();
+  const pw=document.getElementById('rl-pass').value;
+  const err=document.getElementById('rl-err');
+  const user=users.find(u=>u.phone===ph);
+  if(!user){err.textContent='找不到此號碼，請先完成新員工註冊';return}
+  if(user.password!==pw){err.textContent='密碼不正確';return}
+  loginAs(user);
+}
+function loginAs(user){
+  currentUser=user; cart={};
+  document.getElementById('user-greet').textContent=`${user.name}・${user.dept}`;
+  renderProducts(); goTo('s-products');
+}
+function doLogout(){ currentUser=null; cart={}; goTo('s-login'); }
+
+// ── Register (3-step) ─────────────────────────────
+function showRegStep(n){
+  [1,2,3].forEach(i=>document.getElementById('reg-step'+i).style.display=i===n?'block':'none');
+}
+function regStep1Next(){
+  const name=document.getElementById('reg-name').value.trim();
+  const dept=document.getElementById('reg-dept').value;
+  const err=document.getElementById('reg-err1');
+  if(!name){err.textContent='請輸入姓名';return}
+  if(!dept){err.textContent='請選擇部門';return}
+  regTmp.name=name; regTmp.dept=dept;
+  regTmp.ext=document.getElementById('reg-ext').value.trim();
+  showRegStep(2); err.textContent='';
+}
+function regBack(toStep){ showRegStep(toStep); }
+function regSendOTP(){
+  const ph=document.getElementById('reg-phone').value.trim();
+  if(!ph||ph.length<10){document.getElementById('reg-err2').textContent='請輸入有效手機號碼';return}
+  if(users.find(u=>u.phone===ph)){document.getElementById('reg-err2').textContent='此號碼已註冊，請直接登入';return}
+  regOtp=Math.floor(1000+Math.random()*9000).toString();
+  const h=document.getElementById('reg-otp-hint');
+  h.style.display='block'; h.className='otp-hint-box hint-info';
+  h.textContent=`驗證碼已發送（DEMO 模擬，驗證碼：${regOtp}）`;
+  document.getElementById('reg-otp-sec').style.display='block';
+  const b=document.getElementById('reg-otp-btn'); b.disabled=true;
+  setTimeout(()=>{b.disabled=false;b.textContent='重新發送';},60000);
+  document.getElementById('reg-err2').textContent='';
+}
+function regStep2Next(){
+  const ph=document.getElementById('reg-phone').value.trim();
+  const otp=document.getElementById('reg-otp').value.trim();
+  const err=document.getElementById('reg-err2');
+  if(!ph||ph.length<10){err.textContent='請輸入手機號碼';return}
+  if(!regOtp){err.textContent='請先點發送驗證碼';return}
+  if(otp!==regOtp){err.textContent='驗證碼不正確';return}
+  regTmp.phone=ph;
+  document.getElementById('reg-otp-hint').className='otp-hint-box hint-ok';
+  document.getElementById('reg-otp-hint').textContent='✅ 手機驗證成功！';
+  showRegStep(3); err.textContent='';
+}
+function regFinish(){
+  const p1=document.getElementById('reg-p1').value;
+  const p2=document.getElementById('reg-p2').value;
+  const err=document.getElementById('reg-err3');
+  if(!p1||p1.length<4){err.textContent='密碼至少4位';return}
+  if(p1!==p2){err.textContent='兩次密碼不一致';return}
+  const user={...regTmp, password:p1, joinTime:new Date().toLocaleDateString('zh-TW')};
+  users.push(user); save();
+  loginAs(user);
+}
+
+// ── Products ──────────────────────────────────────
+function renderProducts(){
+  const active=sortedProds().filter(p=>p.active);
+  document.getElementById('prod-cnt').textContent=`${active.length} 件`;
+  document.getElementById('product-list').innerHTML=active.map(p=>`
+    <div class="prod-card ${cart[p.id]>0?'sel':''} ${p.tag&&p.tag!=='new'?'is-hot':''}" id="pc-${p.id}">
+      <div class="prod-img-wrap">
+        ${imgTag(p,'prod-img')}
+        ${p.tag?`<span class="tag-badge ${TAG_CSS[p.tag]}">${TAG_LABEL[p.tag]}</span>`:''}
+      </div>
+      <div class="prod-body">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-spec">${p.spec}</div>
+        ${p.why?`<div class="prod-why">🔥 ${p.why}</div>`:''}
+        <div class="price-row">
+          <span class="price-now">NT$ ${p.price}</span><span class="price-unit">/份</span>
+          ${p.orig?`<span class="price-orig">NT$ ${p.orig}</span><span class="price-save">省${p.orig-p.price}</span>`:''}
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="updateCart(${p.id},-1)">−</button>
+          <span class="qty-num" id="qty-${p.id}">${cart[p.id]||0}</span>
+          <button class="qty-btn" onclick="updateCart(${p.id},1)">+</button>
+          <span class="qty-sub" id="qsub-${p.id}" style="${cart[p.id]>0?'':'display:none'}">= NT$ ${(cart[p.id]||0)*p.price}</span>
+        </div>
+      </div>
+    </div>`).join('');
+  updateCartBar();
+}
+function updateCart(id,delta){
+  cart[id]=Math.max(0,(cart[id]||0)+delta);
+  const qe=document.getElementById('qty-'+id), sub=document.getElementById('qsub-'+id);
+  const card=document.getElementById('pc-'+id), p=products.find(x=>x.id===id);
+  if(qe) qe.textContent=cart[id];
+  if(card) cart[id]>0?card.classList.add('sel'):card.classList.remove('sel');
+  if(sub&&p){ if(cart[id]>0){sub.style.display='inline';sub.textContent=`= NT$ ${p.price*cart[id]}`;}else sub.style.display='none'; }
+  updateCartBar();
+}
+function updateCartBar(){
+  const total=cartTotal(), cnt=cartCnt(), pct=Math.min(100,Math.round(total/MOQ*100));
+  document.getElementById('cart-badge').textContent=cnt;
+  document.getElementById('cart-item-cnt').textContent=cnt;
+  document.getElementById('cart-total').textContent=total;
+  document.getElementById('moq-pf').style.width=pct+'%';
+  const mn=document.getElementById('moq-notice');
+  if(total>=MOQ){ document.getElementById('moq-text').textContent=`✅ 已達起送門檻 NT$${MOQ}，可下單！`; mn.classList.add('met'); document.getElementById('cart-hint').textContent=''; }
+  else { document.getElementById('moq-text').textContent=`本次訂單 NT$${total}，還差 NT$${MOQ-total} 達起送門檻`; mn.classList.remove('met'); document.getElementById('cart-hint').textContent=total>0?`還差 NT$${MOQ-total} 可出貨`:''; }
+}
+function goCart(){
+  if(cartCnt()===0){alert('請先選擇商品！');return}
+  const nd=getNextDelivery(), dl=prevDay(nd), total=cartTotal();
+  document.getElementById('c-name').textContent=currentUser.name;
+  document.getElementById('c-dept').textContent=currentUser.dept;
+  document.getElementById('c-ext').textContent=currentUser.ext||'—';
+  document.getElementById('c-delivery').textContent=fmtDate(nd);
+  document.getElementById('c-deadline').textContent=`${dl.getMonth()+1}/${dl.getDate()}`;
+  document.getElementById('c-pay-amount').textContent=total;
+  document.getElementById('c-pay-deadline').textContent=`${dl.getMonth()+1}/${dl.getDate()}`;
+  const sel=products.filter(p=>p.active&&cart[p.id]>0);
+  document.getElementById('cart-detail').innerHTML=sel.map(p=>`
+    <div class="o-item">
+      <img src="${IMG_BASE}${p.img}" class="o-img" onerror="this.style.background='var(--gray)';this.src=''" alt="">
+      <div class="o-name">${p.name}<br><span style="font-size:11px;color:var(--txt3)">${p.spec}</span></div>
+      <div class="o-qty">×${cart[p.id]}</div>
+      <div class="o-price">NT$ ${p.price*cart[p.id]}</div>
+    </div>`).join('');
+  document.getElementById('c-total').textContent=total;
+  const mw=document.getElementById('moq-warn');
+  if(total<MOQ){ mw.style.display='block'; document.getElementById('moq-val').textContent=MOQ; document.getElementById('moq-cur').textContent=total; document.getElementById('moq-diff').textContent=MOQ-total; }
+  else mw.style.display='none';
+  document.getElementById('warn-empty').style.display='none';
+  goTo('s-cart');
+}
+function submitOrder(){
+  const sel=products.filter(p=>p.active&&cart[p.id]>0);
+  if(!sel.length){document.getElementById('warn-empty').style.display='block';return}
+  const total=cartTotal(), nd=getNextDelivery(), dl=prevDay(nd);
+  const ord={
+    id:'KC-'+Date.now().toString().slice(-7), company:'ABC科技',
+    name:currentUser.name, dept:currentUser.dept, ext:currentUser.ext||'',
+    phone:currentUser.phone,
+    items:sel.map(p=>({id:p.id,name:p.name,img:p.img,qty:cart[p.id],price:p.price})),
+    total, delivery:fmtDate(nd),
+    payDeadline:`${dl.getMonth()+1}/${dl.getDate()}`,
+    time:new Date().toLocaleString('zh-TW'),
+    status:'待出貨', paid:false, paidTime:'', note:''
+  };
+  orders.push(ord); save();
+  document.getElementById('suc-num').textContent=ord.id;
+  document.getElementById('suc-name').textContent=currentUser.name;
+  document.getElementById('suc-total').textContent=total;
+  document.getElementById('suc-pay-amount').textContent=total;
+  document.getElementById('suc-delivery').textContent=fmtDate(nd);
+  document.getElementById('suc-pay-deadline').textContent=ord.payDeadline;
+  cart={}; goTo('s-success');
+}
+function orderAgain(){ renderProducts(); goTo('s-products'); }
+
+// ── GM Backend ────────────────────────────────────
+function gmLogin(){
+  const u=document.getElementById('gm-user').value, p=document.getElementById('gm-pass').value;
+  if(u==='gm'&&p==='1234'){ refreshGM(); goTo('s-gm'); }
+  else document.getElementById('gm-err').textContent='帳號或密碼錯誤';
+}
+function gmTab(id,el){
+  document.querySelectorAll('#s-gm .tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('#s-gm .tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); el.classList.add('active');
+  if(id==='tab-gm-orders') renderGMOrders();
+  if(id==='tab-gm-payment') renderGMPayment();
+  if(id==='tab-gm-emp') renderEmpList();
+  if(id==='tab-gm-stats') renderGMStats();
+  if(id==='tab-gm-quick'){ populateDeptSelects(); renderQuickProds(); }
+  if(id==='tab-gm-dept') renderDepts();
+}
+function refreshGM(){ renderGMOrders(); renderGMPayment(); populateDeptSelects(); renderDepts(); }
+
+function renderGMOrders(){
+  const paidAmt=orders.filter(o=>o.paid).reduce((s,o)=>s+o.total,0);
+  const unpaidAmt=orders.filter(o=>!o.paid).reduce((s,o)=>s+o.total,0);
+  const total=orders.reduce((s,o)=>s+o.total,0);
+  document.getElementById('gm-m-cnt').textContent=orders.length;
+  document.getElementById('gm-m-rev').textContent='NT$'+total.toLocaleString();
+  document.getElementById('gm-m-paid').textContent='NT$'+paidAmt.toLocaleString();
+  document.getElementById('gm-m-unpaid').textContent='NT$'+unpaidAmt.toLocaleString();
+  const el=document.getElementById('gm-orders-list'), none=document.getElementById('gm-no-orders');
+  if(!orders.length){el.innerHTML='';none.style.display='block';return}
+  none.style.display='none';
+  el.innerHTML=orders.slice().reverse().map(o=>`
+    <div class="gm-order-card" id="goc-${o.id}">
+      <div class="gm-order-header">
+        <div>
+          <div style="font-size:15px;font-weight:700">${o.name}
+            <span style="font-weight:400;font-size:13px;color:var(--txt2)">${o.dept}</span>
+            ${o.ext?`<span style="font-size:12px;color:var(--txt3);margin-left:4px">分機 ${o.ext}</span>`:''}
+          </div>
+          <div style="font-size:12px;color:var(--txt3);margin-top:2px">${o.id} · ${o.time}</div>
+        </div>
+        <div class="gm-chips">
+          <span class="chip ${o.status==='已出貨'?'chip-done':'chip-pending'}">${o.status}</span>
+          <span class="chip ${o.paid?'chip-paid':'chip-unpaid'}">${o.paid?'已付款':'未付款'}</span>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--txt2);margin-bottom:8px;line-height:1.7">
+        ${o.items.map(i=>`${i.name} ×${i.qty}（NT$${i.price*i.qty}）`).join('<br>')}
+      </div>
+      <div class="gm-order-footer">
+        <div>
+          <div style="font-size:12px;color:var(--txt3)">🚚 ${o.delivery} ｜ 截款 ${o.payDeadline}</div>
+          <div style="font-size:18px;font-weight:700;color:var(--blue)">NT$ ${o.total}</div>
+          ${o.paidTime?`<div style="font-size:11px;color:var(--green);margin-top:2px">✅ 收款：${o.paidTime}</div>`:''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="mini-btn ${o.paid?'on':''}" onclick="togglePaid('${o.id}')">${o.paid?'✅已收款':'標記收款'}</button>
+          <button class="mini-btn ${o.status==='已出貨'?'on':''}" onclick="toggleStatus('${o.id}')">${o.status==='已出貨'?'✅已出貨':'標記出貨'}</button>
+        </div>
+      </div>
+      <textarea class="gm-note-input" rows="2" placeholder="備註（收款備忘、溝通紀錄等）"
+        oninput="saveNote('${o.id}',this.value)">${o.note||''}</textarea>
+    </div>`).join('');
+}
+function togglePaid(id){
+  const o=orders.find(x=>x.id===id); if(!o)return;
+  o.paid=!o.paid; o.paidTime=o.paid?new Date().toLocaleString('zh-TW'):''; save(); renderGMOrders(); renderGMPayment();
+}
+function toggleStatus(id){
+  const o=orders.find(x=>x.id===id); if(!o)return;
+  o.status=o.status==='已出貨'?'待出貨':'已出貨'; save(); renderGMOrders();
+}
+function saveNote(id,val){ const o=orders.find(x=>x.id===id); if(o){o.note=val;save();} }
+
+function renderGMPayment(){
+  const total=orders.reduce((s,o)=>s+o.total,0);
+  const col=orders.filter(o=>o.paid).reduce((s,o)=>s+o.total,0);
+  document.getElementById('gm-pay-total').textContent=total.toLocaleString();
+  document.getElementById('gm-pay-collected').textContent=col.toLocaleString();
+  document.getElementById('gm-pay-pending').textContent=(total-col).toLocaleString();
+  const el=document.getElementById('gm-payment-list');
+  if(!orders.length){el.innerHTML='<div style="text-align:center;color:var(--txt3);padding:16px;font-size:14px">尚無訂單</div>';return}
+  el.innerHTML=orders.slice().reverse().map(o=>`
+    <div class="pay-row">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:700">${o.name}
+          <span style="font-size:12px;color:var(--txt2);font-weight:400">${o.dept}</span>
+          ${o.ext?`<span style="font-size:11px;color:var(--txt3)"> 分機${o.ext}</span>`:''}
+        </div>
+        <div style="font-size:12px;color:var(--txt3);margin-top:1px">截款日 ${o.payDeadline} ｜ ${o.id}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">
+          <span class="chip ${o.paid?'chip-paid':'chip-unpaid'}" style="font-size:11px">${o.paid?'已付款':'未付款'}</span>
+          ${o.paidTime?`<span style="font-size:11px;color:var(--green)">${o.paidTime}</span>`:''}
+        </div>
+        ${o.note?`<div style="font-size:12px;color:var(--txt2);margin-top:4px">📝 ${o.note}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;margin-left:10px">
+        <div style="font-size:16px;font-weight:700;color:var(--blue)">NT$ ${o.total}</div>
+        <button class="mini-btn ${o.paid?'on':''}" onclick="togglePaid('${o.id}')">${o.paid?'✅已收':'標記收款'}</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── Employee list ─────────────────────────────────
+function renderEmpList(){
+  const kw=(document.getElementById('emp-search').value||'').toLowerCase();
+  const filtered=users.filter(u=>!kw||(u.name.toLowerCase().includes(kw)||u.dept.toLowerCase().includes(kw)));
+  const el=document.getElementById('emp-list'), empty=document.getElementById('emp-empty');
+  if(!filtered.length){el.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+  el.innerHTML=filtered.map(u=>`
+    <div class="emp-card" id="ec-${u.phone}">
+      <div class="emp-avatar">${u.name.charAt(0)}</div>
+      <div class="emp-info">
+        <div class="emp-name">${u.name}</div>
+        <div class="emp-meta">
+          ${u.ext?`分機：${u.ext}  `:''} 加入：${u.joinTime||'—'}
+        </div>
+        <span class="emp-dept">${u.dept}</span>
+      </div>
+      <div class="emp-actions">
+        <button class="mini-btn del" onclick="deleteUser('${u.phone}')">🗑 刪除</button>
+      </div>
+    </div>`).join('');
+}
+function deleteUser(phone){
+  const u=users.find(x=>x.phone===phone);
+  if(!u)return;
+  if(!confirm(`確定要刪除員工「${u.name}」的帳號？\n此動作無法復原，其訂單紀錄會保留。`))return;
+  users=users.filter(x=>x.phone!==phone); save(); renderEmpList();
+}
+
+function renderGMStats(){
+  const nd=getNextDelivery(); document.getElementById('gm-next-delivery').textContent=fmtDate(nd);
+  const map={};
+  products.forEach(p=>map[p.id]={name:p.name,qty:0,total:0});
+  orders.forEach(o=>o.items.forEach(i=>{if(map[i.id]){map[i.id].qty+=i.qty;map[i.id].total+=i.price*i.qty;}}));
+  const rows=Object.values(map).sort((a,b)=>b.qty-a.qty), maxQ=Math.max(1,...rows.map(r=>r.qty));
+  document.getElementById('gm-stats-content').innerHTML=rows.map(r=>`
+    <div class="stats-row">
+      <div class="stats-name">${r.name}</div>
+      <div class="stats-bar-bg"><div class="stats-bar-fill" style="width:${Math.round(r.qty/maxQ*100)}%"></div></div>
+      <div class="stats-qty">${r.qty}</div>
+    </div>`).join('');
+}
+
+let _quickCart={};
+function renderQuickProds(){
+  _quickCart={};
+  document.getElementById('q-prod-list').innerHTML=products.filter(p=>p.active).map(p=>`
+    <div class="q-prod-row">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:36px;height:36px;border-radius:6px;background:var(--gray);overflow:hidden;flex-shrink:0">${imgTag(p,'prod-img')}</div>
+        <div><div style="font-size:13px;font-weight:600">${p.name}</div><div style="font-size:12px;color:var(--blue)">NT$ ${p.price}</div></div>
+      </div>
+      <div class="qty-ctrl" style="margin:0">
+        <button class="qty-btn" style="width:28px;height:28px" onclick="updateQQ(${p.id},-1)">−</button>
+        <span class="qty-num" id="qqty-${p.id}" style="font-size:15px">0</span>
+        <button class="qty-btn" style="width:28px;height:28px" onclick="updateQQ(${p.id},1)">+</button>
+      </div>
+    </div>`).join('');
+}
+function updateQQ(id,d){ _quickCart[id]=Math.max(0,(_quickCart[id]||0)+d); const e=document.getElementById('qqty-'+id); if(e)e.textContent=_quickCart[id]; }
+function submitQuickOrder(){
+  const name=document.getElementById('q-name').value.trim(), phone=document.getElementById('q-phone').value.trim(), dept=document.getElementById('q-dept').value;
+  const msg=document.getElementById('q-msg');
+  if(!name||!phone||!dept){msg.style.color='var(--red)';msg.textContent='請填寫員工資料';return}
+  const sel=products.filter(p=>p.active&&_quickCart[p.id]>0);
+  if(!sel.length){msg.style.color='var(--red)';msg.textContent='請選擇至少一項商品';return}
+  const total=sel.reduce((s,p)=>s+p.price*(_quickCart[p.id]||0),0), nd=getNextDelivery(), dl=prevDay(nd);
+  const ord={id:'KC-'+Date.now().toString().slice(-7),company:'ABC科技',name,dept,ext:'',phone,
+    items:sel.map(p=>({id:p.id,name:p.name,img:p.img,qty:_quickCart[p.id],price:p.price})),
+    total,delivery:fmtDate(nd),payDeadline:`${dl.getMonth()+1}/${dl.getDate()}`,
+    time:new Date().toLocaleString('zh-TW'),status:'待出貨',paid:false,paidTime:'',note:''};
+  orders.push(ord); save(); renderGMOrders(); renderGMPayment();
+  msg.style.color='var(--green)'; msg.textContent=`✅ 已為 ${name} 送出訂單（NT$ ${total}）`;
+  _quickCart={}; renderQuickProds();
+  document.getElementById('q-name').value=''; document.getElementById('q-phone').value=''; document.getElementById('q-dept').value='';
+}
+
+function renderDepts(){
+  document.getElementById('dept-tags').innerHTML=depts.map((d,i)=>`
+    <span class="dept-tag">${d}<button onclick="removeDept(${i})" title="刪除">×</button></span>`).join('');
+}
+function addDept(){
+  const v=document.getElementById('dept-input').value.trim();
+  if(!v){alert('請輸入部門名稱');return}
+  if(depts.includes(v)){alert('部門名稱已存在');return}
+  depts.push(v); save(); renderDepts(); populateDeptSelects();
+  document.getElementById('dept-input').value='';
+}
+function removeDept(i){
+  if(!confirm(`確定刪除「${depts[i]}」部門？`))return;
+  depts.splice(i,1); save(); renderDepts(); populateDeptSelects();
+}
+
+// Export
+function exportOrdersCSV(){
+  if(!orders.length){alert('目前無訂單可匯出');return}
+  const rows=[['訂單編號','公司','姓名','部門','分機','商品','金額','配送日','截款日','下單時間','狀態','付款','收款時間','備註']];
+  orders.forEach(o=>rows.push([o.id,o.company,o.name,o.dept,o.ext||'',o.items.map(i=>i.name+'x'+i.qty).join('/'),o.total,o.delivery,o.payDeadline,o.time,o.status,o.paid?'已付款':'未付款',o.paidTime||'',o.note||'']));
+  dlCSV(rows,`光泉訂單明細_${new Date().toLocaleDateString('zh-TW')}.csv`);
+}
+function exportPayCSV(){
+  if(!orders.length){alert('目前無訂單');return}
+  const rows=[['姓名','部門','分機','訂單金額','截款日','付款狀態','收款時間','備註']];
+  orders.forEach(o=>rows.push([o.name,o.dept,o.ext||'',o.total,o.payDeadline,o.paid?'已付款':'未付款',o.paidTime||'',o.note||'']));
+  dlCSV(rows,`光泉收款明細_${new Date().toLocaleDateString('zh-TW')}.csv`);
+}
+function dlCSV(rows,fn){
+  const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download=fn; a.click();
+}
+
+// ── KC Backend ────────────────────────────────────
+function kcLogin(){
+  const u=document.getElementById('kc-user').value, p=document.getElementById('kc-pass').value;
+  if(u==='kc'&&p==='5678'){ renderKCProducts(); renderKCOverview(); goTo('s-kc'); }
+  else document.getElementById('kc-err').textContent='帳號或密碼錯誤';
+}
+function kcTab(id,el){
+  document.querySelectorAll('#s-kc .tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('#s-kc .tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); el.classList.add('active');
+  if(id==='tab-kc-overview') renderKCOverview();
+}
+function renderKCProducts(){
+  document.getElementById('kc-prod-list').innerHTML=products.map(p=>`
+    <div class="kc-prod-row" id="kcp-${p.id}">
+      <div class="kc-prod-top">
+        <div class="prod-img-wrap" style="width:72px;height:72px;border-radius:var(--r12);flex-shrink:0">
+          ${imgTag(p,'prod-img')}
+          ${p.tag?`<span class="tag-badge ${TAG_CSS[p.tag]}">${TAG_LABEL[p.tag]}</span>`:''}
+        </div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:700;margin-bottom:2px">${p.name}</div>
+          <div style="font-size:12px;color:var(--txt2)">${p.spec}</div>
+        </div>
+      </div>
+      <div class="price-edit-row">
+        <label>企業優惠價</label>
+        <input class="price-in" type="number" id="kc-p-${p.id}" value="${p.price}" min="1">
+        <label style="margin-left:8px">市價</label>
+        <input class="price-in" type="number" id="kc-o-${p.id}" value="${p.orig}" min="0">
+        <button class="save-btn" onclick="saveKCPrice(${p.id},this)">💾 儲存</button>
+        <span class="flash" id="kc-flash-${p.id}">✅</span>
+      </div>
+      <div style="margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--txt2);min-width:52px">促銷標籤</span>
+        <select class="tag-sel" onchange="setKCTag(${p.id},this.value)">
+          <option value="" ${p.tag===''?'selected':''}>無標籤</option>
+          <option value="hot" ${p.tag==='hot'?'selected':''}>🔴 熱銷（排前）</option>
+          <option value="sale" ${p.tag==='sale'?'selected':''}>🟠 特惠（排前）</option>
+          <option value="new" ${p.tag==='new'?'selected':''}>🟢 新品（排前）</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:4px">促銷說明（顯示於員工訂購頁）</div>
+        <textarea class="why-area" rows="2" placeholder="說明為何推薦，協助去化庫存" oninput="setKCWhy(${p.id},this.value)">${p.why||''}</textarea>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-lbl">員工端上架</span>
+        <label class="toggle-sw">
+          <input type="checkbox" ${p.active?'checked':''} onchange="toggleKCProd(${p.id},this.checked)">
+          <div class="t-track"></div>
+          <div class="t-thumb"></div>
+        </label>
+      </div>
+    </div>`).join('');
+}
+function saveKCPrice(id,btn){
+  const p=products.find(x=>x.id===id); if(!p)return;
+  p.price=parseInt(document.getElementById('kc-p-'+id).value)||p.price;
+  p.orig=parseInt(document.getElementById('kc-o-'+id).value)||p.orig;
+  save();
+  const f=document.getElementById('kc-flash-'+id); f.style.display='inline';
+  btn.textContent='✅ 已儲存'; btn.style.background='var(--green)'; btn.style.borderColor='var(--green)';
+  setTimeout(()=>{f.style.display='none';btn.textContent='💾 儲存';btn.style.background='';btn.style.borderColor='';},2500);
+}
+function setKCTag(id,val){ const p=products.find(x=>x.id===id); if(p){p.tag=val;save();} }
+function setKCWhy(id,val){ const p=products.find(x=>x.id===id); if(p){p.why=val;save();} }
+function toggleKCProd(id,val){ const p=products.find(x=>x.id===id); if(p){p.active=val;save();} }
+
+function renderKCOverview(){
+  const total=orders.reduce((s,o)=>s+o.total,0);
+  document.getElementById('kc-m-cnt').textContent=orders.length;
+  document.getElementById('kc-m-rev').textContent='NT$'+total.toLocaleString();
+  document.getElementById('kc-orders-list').innerHTML=orders.length?orders.slice().reverse().map(o=>`
+    <div class="admin-card" style="font-size:13px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <strong>${o.name}</strong><span style="color:var(--txt3)">${o.id}</span>
+      </div>
+      <div style="color:var(--txt2);margin-bottom:4px">${o.items.map(i=>i.name+'×'+i.qty).join('、')}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--txt3)">${o.time}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="chip ${o.paid?'chip-paid':'chip-unpaid'}">${o.paid?'已付款':'未付款'}</span>
+          <span style="font-weight:700;color:var(--blue)">NT$ ${o.total}</span>
+        </div>
+      </div>
+    </div>`).join(''):'<div style="text-align:center;color:var(--txt3);padding:24px">尚無訂單</div>';
+}
+
+// ── Init ──────────────────────────────────────────
+populateDeptSelects();
+showRegStep(1);
+</script>
+</body>
+</html>
